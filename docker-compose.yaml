@@ -10,8 +10,8 @@ services:
   web:
     build: .
     environment:
-      - LC_ALL=C.UTF-8
-      - LANG=C.UTF-8
+      - LC_ALL=ru_RU.UTF-8
+      - LANG=ru_RU.UTF-8
       - REDIS_URL=redis://:@redis:6379/0
       - FLASK_ENV=production
       - SESSION_TTL_SEC=300
@@ -31,8 +31,8 @@ services:
   worker:
     build: .
     environment:
-      - LC_ALL=C.UTF-8
-      - LANG=C.UTF-8
+      - LC_ALL=ru_RU.UTF-8
+      - LANG=ru_RU.UTF-8
       - REDIS_URL=redis://:@redis:6379/0
       - COMPONENT=worker
       - CELERY_LOG_LEVEL=INFO
@@ -47,8 +47,8 @@ services:
   beat:
     build: .
     environment:
-      - LC_ALL=C.UTF-8
-      - LANG=C.UTF-8
+      - LC_ALL=ru_RU.UTF-8
+      - LANG=ru_RU.UTF-8
       - REDIS_URL=redis://:@redis:6379/0
       - COMPONENT=scheduler
       - CELERY_LOG_LEVEL=INFO

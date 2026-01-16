@@ -1,0 +1,145 @@
+# Default values for latex-compileservice
+# This is a YAML-formatted file.
+
+# Image configuration
+image:
+  repository: matthewjarvis/latex-compileservice
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Service configuration
+service:
+  type: ClusterIP  # Options: ClusterIP, NodePort, LoadBalancer
+  port: 5000
+  targetPort: 5000
+  # NodePort configuration (only used when type: NodePort)
+  nodePort: null  # If null, Kubernetes will assign a random port in the 30000-32767 range
+
+# Ingress configuration
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: latex.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Web deployment configuration
+web:
+  replicas: 1
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+# Worker deployment configuration
+worker:
+  replicas: 1
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+# Beat scheduler configuration (only one instance should run)
+beat:
+  replicas: 1
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "100m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+# Redis configuration
+redis:
+  enabled: true
+  image:
+    repository: redis
+    tag: "5"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "500m"
+
+# Environment variables
+env:
+  # Locale settings (Russian)
+  LC_ALL: "ru_RU.UTF-8"
+  LANG: "ru_RU.UTF-8"
+  
+  # Application settings
+  FLASK_ENV: "production"
+  SESSION_TTL_SEC: "300"
+  CLEAR_EXPIRED_INTERVAL_SEC: "60"
+  CELERY_LOG_LEVEL: "INFO"
+  WORKING_DIRECTORY: "/working"
+  INSTANCE_KEY: ""  # If empty, will use default "latex-compile-service". Set unique value for multi-instance deployments
+  REDIS_SESSION_LIST: "all_sessions"  # Redis key for session list
+  
+  # Redis URL (will be set automatically if redis.enabled is true)
+  REDIS_URL: "redis://:@latex-compileservice-redis:6379/0"
+
+# Working directory volume
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 10Gi
+
+# Node selector, tolerations and affinity
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Security context
+securityContext:
+  enabled: false
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+
+# Pod security context
+podSecurityContext:
+  enabled: false
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+# Image pull secrets
+imagePullSecrets: []
+
+# Service account
+serviceAccount:
+  create: false
+  name: ""
+  annotations: {}
+
+# Pod disruption budget
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+  maxUnavailable: null  # Alternative to minAvailable (set one or the other, not both)
+
+# Horizontal Pod Autoscaler
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80

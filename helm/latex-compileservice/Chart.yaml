@@ -1,0 +1,13 @@
+apiVersion: v2
+name: latex-compileservice
+description: A Helm chart for LaTeX Compile Service with Russian language support
+type: application
+version: 0.1.0
+appVersion: "1.0"
+keywords:
+  - latex
+  - compilation
+  - pdf
+  - russian
+maintainers:
+  - name: LaTeX Compile Service Team

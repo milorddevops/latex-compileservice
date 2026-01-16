@@ -1,0 +1,34 @@
+stages:
+  - build
+  - push
+
+variables:
+  DOCKER_HOST: tcp://localhost:2375/
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_DRIVER: overlay2
+
+default:
+  image: docker:20.10.20
+  tags:
+    - dind
+  services:
+    - name: docker:dind
+      entrypoint: ["/bin/sh", "-c", "dockerd-entrypoint.sh --tls=false"]
+  before_script:
+    - mkdir -p $HOME/.docker/
+    - echo $DOCKER_AUTH_CONFIG > $HOME/.docker/config.json
+
+build postgres-postgis-15:
+  stage: build
+  only:
+    - main
+  script:
+    - docker pull $DOCKER_REGISTRY/$CI_PROJECT_PATH/latex-compileservice:latest || true
+    - >
+      docker build
+      --pull
+      --cache-from $DOCKER_REGISTRY/$CI_PROJECT_PATH/latex-compileservice:latest
+      --tag $DOCKER_REGISTRY/$CI_PROJECT_PATH/latex-compileservice:latest
+      -f .
+    - docker push $DOCKER_REGISTRY/$CI_PROJECT_PATH/latex-compileservice:latest
+  when: manual
