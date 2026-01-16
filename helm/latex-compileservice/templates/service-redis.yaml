@@ -1,0 +1,19 @@
+{{- if .Values.redis.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "latex-compileservice.fullname" . }}-redis
+  labels:
+    {{- include "latex-compileservice.labels" . | nindent 4 }}
+    component: redis
+spec:
+  type: ClusterIP
+  ports:
+    - port: 6379
+      targetPort: redis
+      protocol: TCP
+      name: redis
+  selector:
+    {{- include "latex-compileservice.selectorLabels" . | nindent 4 }}
+    component: redis
+{{- end }}

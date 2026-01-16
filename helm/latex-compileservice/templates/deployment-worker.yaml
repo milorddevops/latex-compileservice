@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "latex-compileservice.fullname" . }}-worker
+  labels:
+    {{- include "latex-compileservice.labels" . | nindent 4 }}
+    component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      {{- include "latex-compileservice.selectorLabels" . | nindent 6 }}
+      component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "latex-compileservice.selectorLabels" . | nindent 8 }}
+        component: worker
+    spec:
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ include "latex-compileservice.serviceAccountName" . }}
+      {{- end }}
+      {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      {{- end }}
+      {{- if .Values.podSecurityContext.enabled }}
+      securityContext:
+        runAsNonRoot: {{ .Values.podSecurityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.podSecurityContext.runAsUser }}
+        fsGroup: {{ .Values.podSecurityContext.fsGroup }}
+      {{- end }}
+      containers:
+      - name: worker
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        {{- if .Values.securityContext.enabled }}
+        securityContext:
+          runAsUser: {{ .Values.securityContext.runAsUser }}
+          runAsGroup: {{ .Values.securityContext.runAsGroup }}
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+        {{- end }}
+        env:
+        - name: LC_ALL
+          value: {{ .Values.env.LC_ALL | quote }}
+        - name: LANG
+          value: {{ .Values.env.LANG | quote }}
+        - name: REDIS_URL
+          value: {{ include "latex-compileservice.redisUrl" . | quote }}
+        - name: WORKING_DIRECTORY
+          value: {{ .Values.env.WORKING_DIRECTORY | quote }}
+        {{- if .Values.env.INSTANCE_KEY }}
+        - name: INSTANCE_KEY
+          value: {{ .Values.env.INSTANCE_KEY | quote }}
+        {{- end }}
+        - name: REDIS_SESSION_LIST
+          value: {{ .Values.env.REDIS_SESSION_LIST | quote }}
+        - name: COMPONENT
+          value: "worker"
+        - name: CELERY_LOG_LEVEL
+          value: {{ .Values.env.CELERY_LOG_LEVEL | quote }}
+        volumeMounts:
+        - name: working
+          mountPath: {{ .Values.env.WORKING_DIRECTORY }}
+        resources:
+          {{- toYaml .Values.worker.resources | nindent 10 }}
+      volumes:
+      - name: working
+        {{- if .Values.persistence.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "latex-compileservice.fullname" . }}-pvc
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

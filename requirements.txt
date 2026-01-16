@@ -1,5 +1,9 @@
 setuptools
 Flask==1.1.2
+Jinja2<3.1.0
+MarkupSafe<2.1.0
+Werkzeug<2.0.0
+itsdangerous<2.1.0
 flask-redis==0.4.0
 pytest==6.1.1
 rq==1.5.2

@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "latex-compileservice.fullname" . }}-beat
+  labels:
+    {{- include "latex-compileservice.labels" . | nindent 4 }}
+    component: beat
+spec:
+  replicas: {{ .Values.beat.replicas }}
+  selector:
+    matchLabels:
+      {{- include "latex-compileservice.selectorLabels" . | nindent 6 }}
+      component: beat
+  template:
+    metadata:
+      labels:
+        {{- include "latex-compileservice.selectorLabels" . | nindent 8 }}
+        component: beat
+    spec:
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ include "latex-compileservice.serviceAccountName" . }}
+      {{- end }}
+      {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      {{- end }}
+      {{- if .Values.podSecurityContext.enabled }}
+      securityContext:
+        runAsNonRoot: {{ .Values.podSecurityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.podSecurityContext.runAsUser }}
+        fsGroup: {{ .Values.podSecurityContext.fsGroup }}
+      {{- end }}
+      containers:
+      - name: beat
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        {{- if .Values.securityContext.enabled }}
+        securityContext:
+          runAsUser: {{ .Values.securityContext.runAsUser }}
+          runAsGroup: {{ .Values.securityContext.runAsGroup }}
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+        {{- end }}
+        env:
+        - name: LC_ALL
+          value: {{ .Values.env.LC_ALL | quote }}
+        - name: LANG
+          value: {{ .Values.env.LANG | quote }}
+        - name: REDIS_URL
+          value: {{ include "latex-compileservice.redisUrl" . | quote }}
+        {{- if .Values.env.INSTANCE_KEY }}
+        - name: INSTANCE_KEY
+          value: {{ .Values.env.INSTANCE_KEY | quote }}
+        {{- end }}
+        - name: REDIS_SESSION_LIST
+          value: {{ .Values.env.REDIS_SESSION_LIST | quote }}
+        - name: COMPONENT
+          value: "scheduler"
+        - name: CELERY_LOG_LEVEL
+          value: {{ .Values.env.CELERY_LOG_LEVEL | quote }}
+        - name: CLEAR_EXPIRED_INTERVAL_SEC
+          value: {{ .Values.env.CLEAR_EXPIRED_INTERVAL_SEC | quote }}
+        resources:
+          {{- toYaml .Values.beat.resources | nindent 10 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
